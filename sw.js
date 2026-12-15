@@ -1,4 +1,4 @@
-const CACHE_NAME = "poskatsu-log-v10";
+const CACHE_NAME = "poskatsu-log-v11";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -8,6 +8,7 @@ const STATIC_ASSETS = [
   "./js/data.js",
   "./js/firebase-adapter.js",
   "./js/security.js",
+  "./js/backup.js",
   "./data/demographics.js",
   "./data/firebase-config.js",
   "./manifest.webmanifest",

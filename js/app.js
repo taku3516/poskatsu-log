@@ -3,6 +3,7 @@ import { firebaseAdapter } from "./firebase-adapter.js";
 import { DEMO_ACCOUNT_NAME, createDemoState } from "./demo-data.js";
 import { DEMOGRAPHICS, DEMOGRAPHICS_AS_OF, DEMOGRAPHICS_SOURCE, TOWN_TOPOJSON_URL, BOUNDARY_CREDIT } from "./data.js";
 import { createImportedActivityIdentity, csvEscape, escapeHtml } from "./security.js";
+import { backupFileName, buildPostingBackup } from "./backup.js";
 
 const yen = new Intl.NumberFormat("ja-JP");
 const dateFormat = new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "long", day: "numeric" });
@@ -708,6 +709,24 @@ function exportAllCsv() {
   exports.forEach((run, index) => setTimeout(run, index * 300));
 }
 
+/**
+ * 全活動アカウントのデータを1つのJSONファイルに保存する。
+ * @returns {void}
+ */
+function exportBackup() {
+  try {
+    const backup = buildPostingBackup(store.export());
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: "application/json" }));
+    const link = document.createElement("a"); link.download = backupFileName(); link.href = url;
+    document.body.append(link); link.click(); link.remove();
+    // すぐに解放すると、保存が始まる前に中身が消える端末がある
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("バックアップを書き出しました");
+  } catch (error) {
+    alert(`バックアップを書き出せませんでした。\n${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 function parseCsvLine(line) {
   const result = []; let value = ""; let quoted = false;
   for (let i = 0; i < line.length; i += 1) { const char = line[i]; if (char === '"' && quoted && line[i + 1] === '"') { value += '"'; i += 1; } else if (char === '"') quoted = !quoted; else if (char === "," && !quoted) { result.push(value); value = ""; } else value += char; }
@@ -836,7 +855,7 @@ function bindEvents() {
   };
   window.addEventListener("resize", refreshMapSize);
   window.addEventListener("orientationchange", refreshMapSize);
-  $("#exportActivities").addEventListener("click", exportActivities); $("#exportApartments").addEventListener("click", exportApartments); $("#exportAll").addEventListener("click", exportAllCsv);
+  $("#exportActivities").addEventListener("click", exportActivities); $("#exportApartments").addEventListener("click", exportApartments); $("#exportAll").addEventListener("click", exportAllCsv); $("#exportBackup").addEventListener("click", exportBackup);
   $("#loginButton").addEventListener("click", async () => { try { if (firebaseAdapter.user()) await firebaseAdapter.signOut(); else await firebaseAdapter.signIn(); } catch (error) { alert(error.message); } });
   $("#deleteGoogleAccountData").addEventListener("click", async () => { const confirmation = prompt("全活動アカウントを削除するには「全削除」と入力してください。\n先に各アカウントのCSVを保存することをおすすめします。"); if (confirmation !== "全削除") return; try { const result = await firebaseAdapter.deleteAccount(); toast("ポス活ログの全データを削除しました"); if (result?.reload) setTimeout(() => window.location.reload(), 700); } catch (error) { alert(`削除できませんでした。再ログイン後にお試しください。\n${error.message}`); } });
 }
